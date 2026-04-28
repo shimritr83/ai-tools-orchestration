@@ -1,0 +1,168 @@
+================================================================================
+execution_log.txt — דוגמת סשן רציפה (לוג טכני באנגלית, תשובות משתמש בעברית)
+מטרה: הדגמת כל המקרים הרשמיים של המטלה (ללא מפתח API אמיתי).
+================================================================================
+
+[Program Start — first run, no history.json]
+מערכת הצ'אט הופעלה. כתוב שאלה, או /reset, או /exit.
+
+--- (1) מזג אוויר בודד: Tel Aviv ---
+אתה: כמה חם בתל אביב?
+[Router] Intent detected: weather
+[Router] Schema validation passed
+[Router] Sub tasks:
+- Get current weather for Tel Aviv
+[Tool] Calling getWeather(city='Tel Aviv')
+[Tool Result] Tel Aviv: (temperature)°C ((conditions from Open-Meteo))
+עוזר: (תשובה סופית בעברית לפי נתוני הכלי)
+[Memory] history.json saved
+
+--- (2) שער דולר בודד ---
+אתה: כמה זה דולר בשקלים?
+[Router] Intent detected: exchange_rate
+[Router] Schema validation passed
+[Router] Sub tasks:
+- Get current USD to ILS exchange rate
+[Tool] Calling getExchangeRate(currency_code='USD')
+[Tool Result] USD to ILS: (live rate)
+עוזר: (תשובה בעברית; שער הדולר היציג לפי Frankfurter)
+[Memory] history.json saved
+
+--- (3) מתמטיקה בודדת ---
+אתה: כמה זה 150 ועוד 20?
+[Router] Intent detected: math
+[Router] Schema validation passed
+[Router] Sub tasks:
+- Calculate 150 + 20
+[Tool] Calling calculateMath(expression='150 + 20')
+[Tool Result] 170
+עוזר: התוצאה היא 170.
+[Memory] history.json saved
+
+--- (4) multi_tool — המרת 100 USD ל-EUR דרך ILS ---
+אתה: כמה Euro אפשר לקנות ב־100 דולר?
+[Router] Intent detected: multi_tool
+[Router] Schema validation passed
+[Router] Sub tasks:
+- Get USD to ILS exchange rate
+- Get EUR to ILS exchange rate
+- Calculate 100 * USD_ILS_RATE
+- Calculate amount_in_ils / EUR_ILS_RATE
+[Tool] Calling getExchangeRate(currency_code='USD')
+[Tool] Calling getExchangeRate(currency_code='EUR')
+[Complex Query] Decomposing question into sub-tasks
+[Complex Query] Calculation: 100 * USD_ILS_RATE / EUR_ILS_RATE
+[Complex Query] Calculation: amount_in_ils = amount * USD_ILS_RATE
+[Complex Query] Calculation: amount_in_eur = amount_in_ils / EUR_ILS_RATE
+[Complex Query] Result: <amount> EUR
+עוזר: (תשובה בעברית עם שער USD, שער EUR, וסכום יורו — המספרים מהחישוב ב-Python בלבד)
+[Memory] history.json saved
+
+--- (4b) אותה לוגיקה ל-GBP (דוגמה נוספת מהמטלה) ---
+אתה: כמה GBP אפשר לקנות ב-200 דולר?
+[Router] Deterministic fallback applied: multi_tool currency_conversion   (אם ה-LLM נכשל; אחרת Intent: multi_tool מהראוטר)
+[Tool] Calling getExchangeRate(currency_code='USD')
+[Tool] Calling getExchangeRate(currency_code='GBP')
+[Complex Query] Calculation: 200 * USD_ILS_RATE / GBP_ILS_RATE
+[Complex Query] Result: <amount> GBP
+[Memory] history.json saved
+
+--- (5) multi_tool — יחס חום דובאי / שטוקהולם ---
+אתה: פי כמה מזג האוויר חם בדובאי מאשר בשטוקהולם?
+[Router] Deterministic fallback applied: multi_tool weather_ratio   (אם נדרש fallback; אחרת תוכנית multi_tool תקפה מה-LLM)
+[Router] Schema validation passed
+[Router] Sub tasks:
+- Get current weather in Dubai
+- Get current weather in Stockholm
+- Extract Dubai temperature
+- Extract Stockholm temperature
+- Calculate DUBAI_TEMPERATURE / STOCKHOLM_TEMPERATURE
+[Tool] Calling getWeather(city='Dubai')
+[Tool] Calling getWeather(city='Stockholm')
+[Complex Query] Decomposing question into sub-tasks
+[Complex Query] Calculation: DUBAI_TEMPERATURE / STOCKHOLM_TEMPERATURE
+[Complex Query] Result: <ratio>
+עוזר: (תשובה בעברית עם טמפרטורת דובאי, שטוקהולם, והיחס)
+[Memory] history.json saved
+
+--- (6) שיחה כללית — שיחה חופשית, ללא כלים (כולל מצב שבו הראוטר ב-Gemini החזיר JSON לא תקף) ---
+אתה: שלום, מה שלומך?
+[Router] Invalid JSON received, retrying once... (אופציונלי — תלוי בתשובת Gemini לראוטר)
+[Router] Retry failed, using deterministic routing if applicable.
+[Router] Deterministic fallback applied: general_chat
+[Router] Schema validation passed
+[GeneralChat] No tools required
+[GeneralChat] Calling Gemini with conversation history
+עוזר: שלום! נחמד לשמוע ממך. אני כאן לעזור — במה תרצה להתמקד?
+
+אתה: תסביר לי בקצרה מה זה LLM
+[Router] Intent detected: general_chat
+[Router] Schema validation passed
+[GeneralChat] No tools required
+[GeneralChat] Calling Gemini with conversation history
+(אין שורות [Tool] — לא getWeather / לא getExchangeRate / לא calculateMath)
+עוזר: LLM הוא מודל שפה גדול שאומן על טקסטים רבים ויכול להבין ולייצר שפה טבעית לפי הקשר.
+
+אתה: ספר לי בדיחה קצרה
+[Router] Deterministic fallback applied: general_chat
+[Router] Schema validation passed
+[GeneralChat] No tools required
+[GeneralChat] Calling Gemini with conversation history
+עוזר: (בדיחה קצרה בעברית)
+[Memory] history.json saved
+
+--- (7) הוכחת זיכרון: הודעה → יציאה → הפעלה מחדש ---
+אתה: תזכור שאני בודקת את מנגנון הזיכרון
+[Router] Intent detected: general_chat
+עוזר: (אישור בעברית)
+[Memory] history.json saved
+
+אתה: /exit
+[Memory] history.json saved
+להתראות! ההיסטוריה נשמרה והמערכת נסגרה.
+
+[Program Restart]
+[Memory] history.json loaded
+ברוך שובך! נטענה היסטוריית השיחה הקודמת.
+מערכת הצ'אט הופעלה. כתוב שאלה, או /reset, או /exit.
+
+--- (8) איפוס ---
+אתה: /reset
+[Memory] history.json reset
+היסטוריית השיחה נמחקה. מתחילים שיחה חדשה.
+
+אתה: /exit
+[Memory] history.json saved
+להתראות! ההיסטוריה נשמרה והמערכת נסגרה.
+
+[Program Restart After Reset]
+מערכת הצ'אט הופעלה. כתוב שאלה, או /reset, או /exit.
+(אין הודעת "ברוך שובך" — אין history.json קודם)
+
+--- (9) הקשר המשך — מזג אוויר ---
+אתה: כמה חם בתל אביב?
+[Router] Intent detected: weather
+[Tool] Calling getWeather(city='Tel Aviv')
+[Memory] history.json saved
+
+אתה: ומה לגבי לונדון?
+[Router] Intent detected: weather   (או fallback דטרמיניסטי אם ה-LLM נכשל)
+[Tool] Calling getWeather(city='London')
+[Memory] history.json saved
+
+--- (אופציונלי) EUR rate in shekels (מילות מפתח באנגלית) ---
+אתה: EUR rate in shekels
+[Router] Intent detected: exchange_rate
+[Tool] Calling getExchangeRate(currency_code='EUR')
+[Memory] history.json saved
+
+--- (אופציונלי) מתמטיקה באנגלית ---
+אתה: what is 50 * 3 / 2?
+[Router] Intent detected: math
+[Tool] Calling calculateMath(expression='50 * 3 / 2')
+[Tool Result] 75
+[Memory] history.json saved
+
+================================================================================
+סוף דוגמת הלוג
+================================================================================
